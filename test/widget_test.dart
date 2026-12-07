@@ -360,4 +360,53 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('Settings displays GitHub, Instagram, and GitHub Issues prompt',
+      (WidgetTester tester) async {
+    final service = _StubLeetCodeService(
+      initialProfiles: {
+        'alice_dev': _makeProfile(
+          username: 'alice_dev',
+          easy: 10,
+          medium: 5,
+          hard: 2,
+        ),
+      },
+    );
+    final db = AppDatabase.inMemory();
+    final repo = ArenaRepository(database: db, leetCodeService: service);
+    await repo.completeOnboarding(
+      currentUserProfile: service.profiles['alice_dev']!,
+      friendProfiles: const [],
+    );
+
+    final controller = ArenaController(repository: repo);
+    await controller.initialize();
+    addTearDown(() async {
+      controller.dispose();
+      await db.close();
+    });
+
+    await tester.pumpWidget(
+      CodeClashApp(controller: controller, showOpeningOnLaunch: false),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('SETTINGS'));
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(
+      find.text('OPEN GITHUB ISSUES'),
+      250,
+      scrollable: find.byType(Scrollable).first,
+    );
+
+    expect(find.text('@venkatengineer'), findsOneWidget);
+    expect(find.text('@venkat__engineer'), findsOneWidget);
+    expect(find.text('OPEN GITHUB ISSUES'), findsOneWidget);
+    expect(
+      find.textContaining('venkatengineer/leetcode_ranker'),
+      findsOneWidget,
+    );
+  });
 }

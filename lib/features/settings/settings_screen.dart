@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../core/animations/motion_utils.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
@@ -31,6 +33,31 @@ class _SettingsScreenState extends State<SettingsScreen> {
   void dispose() {
     _usernameController.dispose();
     super.dispose();
+  }
+
+  Future<void> _openUrl(String url) async {
+    MotionUtils.lightTap(enabled: widget.controller.hapticsEnabled);
+    final uri = Uri.parse(url);
+    var launched = false;
+    try {
+      launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } catch (_) {
+      launched = false;
+    }
+
+    if (!launched && mounted) {
+      await Clipboard.setData(ClipboardData(text: url));
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: AppColors.surfaceCard,
+          content: Text(
+            'Copied link: $url',
+            style: AppTypography.bodySmall(color: AppColors.offWhite),
+          ),
+        ),
+      );
+    }
   }
 
   Future<void> _saveNewUsername() async {
@@ -345,7 +372,143 @@ class _SettingsScreenState extends State<SettingsScreen> {
             }).toList(),
           ),
         ),
+        const SizedBox(height: 20),
+        const DiagonalDivider(
+          label: 'DEVELOPER & ISSUES',
+          accentColor: AppColors.vermilionRed,
+        ),
+        const SizedBox(height: 10),
+        _DeveloperLinkTile(
+          label: 'GITHUB',
+          handle: '@venkatengineer',
+          url: 'https://github.com/venkatengineer',
+          accent: AppColors.offWhite,
+          onTap: () => _openUrl('https://github.com/venkatengineer'),
+        ),
+        const SizedBox(height: 8),
+        _DeveloperLinkTile(
+          label: 'INSTAGRAM',
+          handle: '@venkat__engineer',
+          url: 'https://instagram.com/venkat__engineer',
+          accent: AppColors.championshipGold,
+          onTap: () => _openUrl('https://instagram.com/venkat__engineer'),
+        ),
+        const SizedBox(height: 10),
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: AppColors.surfaceElevated,
+            borderRadius: BorderRadius.circular(4),
+            border: Border.all(
+              color: AppColors.vermilionRed.withValues(alpha: 0.7),
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'FOUND A BUG OR ISSUE?',
+                style: AppTypography.statLabel(
+                  fontSize: 11,
+                  color: AppColors.vermilionRed,
+                  letterSpacing: 1.4,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'If you run into any bugs or issues, please report them on the GitHub Issues page of the venkatengineer/leetcode_ranker repository.',
+                style: AppTypography.bodySmall(
+                  fontSize: 12.5,
+                  color: AppColors.textSecondary,
+                ),
+              ),
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                child: ClashButton(
+                  label: 'OPEN GITHUB ISSUES',
+                  icon: Icons.bug_report_sharp,
+                  backgroundColor: AppColors.surfaceCard,
+                  foregroundColor: AppColors.offWhite,
+                  borderColor: AppColors.vermilionRed,
+                  onPressed: () => _openUrl(
+                    'https://github.com/venkatengineer/leetcode_ranker/issues',
+                  ),
+                  hapticsEnabled: widget.controller.hapticsEnabled,
+                  reduceMotion: reduce,
+                  compact: true,
+                ),
+              ),
+            ],
+          ),
+        ),
       ],
+    );
+  }
+}
+
+class _DeveloperLinkTile extends StatelessWidget {
+  const _DeveloperLinkTile({
+    required this.label,
+    required this.handle,
+    required this.url,
+    required this.accent,
+    required this.onTap,
+  });
+
+  final String label;
+  final String handle;
+  final String url;
+  final Color accent;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(4),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        decoration: BoxDecoration(
+          color: AppColors.surfaceElevated,
+          borderRadius: BorderRadius.circular(4),
+          border: Border.all(color: AppColors.borderSubtle),
+        ),
+        child: Row(
+          children: [
+            Container(width: 4, height: 32, color: accent),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label,
+                    style: AppTypography.statLabel(
+                      fontSize: 9.5,
+                      color: AppColors.textMuted,
+                      letterSpacing: 1.3,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    handle,
+                    style: AppTypography.editorialTitle(
+                      fontSize: 15,
+                      color: AppColors.offWhite,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const Icon(
+              Icons.open_in_new_sharp,
+              size: 16,
+              color: AppColors.textSecondary,
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
