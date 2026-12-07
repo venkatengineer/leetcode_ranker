@@ -11,12 +11,10 @@ class SettingsScreen extends StatefulWidget {
   const SettingsScreen({
     super.key,
     required this.controller,
-    required this.onReplayOpening,
     required this.onOpenFriends,
   });
 
   final ArenaController controller;
-  final VoidCallback onReplayOpening;
   final VoidCallback onOpenFriends;
 
   @override
@@ -345,20 +343,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
               );
             }).toList(),
-          ),
-        ),
-        const SizedBox(height: 16),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: ClashButton(
-            label: 'REPLAY INTRO OVERLAY',
-            icon: Icons.play_arrow_sharp,
-            backgroundColor: AppColors.surfaceCard,
-            borderColor: AppColors.borderStrong,
-            onPressed: widget.onReplayOpening,
-            hapticsEnabled: widget.controller.hapticsEnabled,
-            reduceMotion: reduce,
-            compact: true,
           ),
         ),
       ],

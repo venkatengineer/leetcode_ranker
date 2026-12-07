@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
+import '../../shared/widgets/common/app_logo_mark.dart';
 import '../../shared/widgets/common/clash_button.dart';
 import '../../shared/widgets/common/editorial_badge.dart';
 import 'onboarding_illustration.dart';
@@ -28,27 +29,40 @@ class WelcomeStep extends StatelessWidget {
           leadingDotColor: AppColors.vermilionRed,
         ),
         const SizedBox(height: 12),
-        RichText(
-          text: TextSpan(
-            children: [
-              TextSpan(
-                text: 'CODE ',
-                style: AppTypography.displayHero(
-                  fontSize: 52,
-                  color: AppColors.offWhite,
-                  letterSpacing: 3.0,
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            const AppLogoMark(
+              size: 46,
+              borderColor: AppColors.vermilionRed,
+              borderRadius: 8,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: RichText(
+                text: TextSpan(
+                  children: [
+                    TextSpan(
+                      text: 'CODE ',
+                      style: AppTypography.displayHero(
+                        fontSize: 50,
+                        color: AppColors.offWhite,
+                        letterSpacing: 3.0,
+                      ),
+                    ),
+                    TextSpan(
+                      text: 'CLASH',
+                      style: AppTypography.displayHero(
+                        fontSize: 50,
+                        color: AppColors.championshipGold,
+                        letterSpacing: 3.0,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              TextSpan(
-                text: 'CLASH',
-                style: AppTypography.displayHero(
-                  fontSize: 52,
-                  color: AppColors.championshipGold,
-                  letterSpacing: 3.0,
-                ),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
         const SizedBox(height: 14),
         OnboardingIllustration(reduceMotion: reduceMotion, height: 180),

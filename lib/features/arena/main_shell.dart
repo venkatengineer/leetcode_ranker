@@ -119,7 +119,6 @@ class _MainShellState extends State<MainShell> {
       SettingsScreen(
         key: const ValueKey('tab_settings'),
         controller: widget.controller,
-        onReplayOpening: () => setState(() => _showOpening = true),
         onOpenFriends: () => setState(() => _tabIndex = 1),
       ),
     ];

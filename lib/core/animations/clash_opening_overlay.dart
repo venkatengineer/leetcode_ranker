@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_typography.dart';
 import '../../shared/widgets/backgrounds/manga_halftone_painter.dart';
+import '../../shared/widgets/common/app_logo_mark.dart';
 import 'motion_utils.dart';
 
 /// Dramatic anime-tournament opening reveal with diagonal slash wipe and
@@ -99,6 +100,12 @@ class _ClashOpeningOverlayState extends State<ClashOpeningOverlay>
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
+                              const AppLogoMark(
+                                size: 84,
+                                borderColor: AppColors.vermilionRed,
+                                borderRadius: 14,
+                              ),
+                              const SizedBox(height: 16),
                               Container(
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 10,

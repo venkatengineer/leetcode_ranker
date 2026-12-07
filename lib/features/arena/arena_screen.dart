@@ -9,6 +9,7 @@ import '../../models/activity_event.dart';
 import '../../models/player.dart';
 import '../../shared/widgets/backgrounds/diagonal_divider.dart';
 import '../../shared/widgets/charts/weekly_progress_chart.dart';
+import '../../shared/widgets/common/app_logo_mark.dart';
 import '../../shared/widgets/common/clash_button.dart';
 import '../../shared/widgets/common/editorial_badge.dart';
 import '../../shared/widgets/leaderboard/leaderboard_card.dart';
@@ -344,10 +345,10 @@ class _ArenaBrandBar extends StatelessWidget {
     final row = Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        Container(
-          width: 6,
-          height: 34,
-          color: AppColors.vermilionRed,
+        const AppLogoMark(
+          size: 38,
+          borderColor: AppColors.vermilionRed,
+          borderRadius: 6,
         ),
         const SizedBox(width: 10),
         Expanded(
