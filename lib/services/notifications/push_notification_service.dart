@@ -79,20 +79,28 @@ class PushNotificationService {
   String? _cachedToken;
   bool _fcmInitialized = false;
   bool _localInitialized = false;
+  ValueChanged<NotificationActionPayload>? _onTapCallback;
 
   String? get cachedToken => _cachedToken;
   bool get isInitialized => _fcmInitialized;
+  bool get isLocalInitialized => _localInitialized;
 
-  Future<void> initialize({
+  Future<void> initLocalNotifications({
+    required bool enabled,
+    required ValueChanged<NotificationActionPayload> onNotificationTap,
+  }) async {
+    _onTapCallback = onNotificationTap;
+    if (!enabled) return;
+    await _initLocalNotifications(onNotificationTap);
+  }
+
+  Future<void> initializeFcm({
     required bool enabled,
     required ValueChanged<NotificationActionPayload> onForegroundMessage,
     required ValueChanged<NotificationActionPayload> onNotificationTap,
     ValueChanged<String>? onTokenRefresh,
   }) async {
     if (!enabled) return;
-
-    await _initLocalNotifications(onNotificationTap);
-
     try {
       if (Firebase.apps.isEmpty) {
         await Firebase.initializeApp();
@@ -126,6 +134,24 @@ class PushNotificationService {
     }
   }
 
+  Future<void> initialize({
+    required bool enabled,
+    required ValueChanged<NotificationActionPayload> onForegroundMessage,
+    required ValueChanged<NotificationActionPayload> onNotificationTap,
+    ValueChanged<String>? onTokenRefresh,
+  }) async {
+    await initLocalNotifications(
+      enabled: enabled,
+      onNotificationTap: onNotificationTap,
+    );
+    await initializeFcm(
+      enabled: enabled,
+      onForegroundMessage: onForegroundMessage,
+      onNotificationTap: onNotificationTap,
+      onTokenRefresh: onTokenRefresh,
+    );
+  }
+
   Future<void> _initLocalNotifications(
     ValueChanged<NotificationActionPayload> onNotificationTap,
   ) async {
@@ -157,10 +183,17 @@ class PushNotificationService {
       );
 
       if (Platform.isAndroid) {
-        await _local
-            .resolvePlatformSpecificImplementation<
-                AndroidFlutterLocalNotificationsPlugin>()
-            ?.requestNotificationsPermission();
+        final androidPlugin = _local.resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin>();
+        await androidPlugin?.createNotificationChannel(
+          const AndroidNotificationChannel(
+            'code_clash_community',
+            'CODE CLASH Bulletins',
+            description: 'Official announcements and release notifications',
+            importance: Importance.high,
+          ),
+        );
+        await androidPlugin?.requestNotificationsPermission();
       }
       _localInitialized = true;
     } catch (_) {
@@ -169,7 +202,11 @@ class PushNotificationService {
   }
 
   Future<void> showLocalNotification(NotificationActionPayload payload) async {
-    if (!_localInitialized || kIsWeb) return;
+    if (kIsWeb) return;
+    if (!_localInitialized && _onTapCallback != null) {
+      await _initLocalNotifications(_onTapCallback!);
+    }
+    if (!_localInitialized) return;
     try {
       const androidDetails = AndroidNotificationDetails(
         'code_clash_community',

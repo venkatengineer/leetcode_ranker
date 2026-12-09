@@ -52,6 +52,7 @@ class AnnouncementsController extends ChangeNotifier {
 
     _items = syncResult.announcements;
     _updateInfo = update;
+    _statusMessage = syncResult.errorMessage;
     _isLoading = false;
     notifyListeners();
 

@@ -10,10 +10,12 @@ class CommunitySyncResult {
   const CommunitySyncResult({
     required this.announcements,
     this.newNotifications = const [],
+    this.errorMessage,
   });
 
   final List<AnnouncementItem> announcements;
   final List<NotificationActionPayload> newNotifications;
+  final String? errorMessage;
 }
 
 class CommunityRepository {
@@ -65,6 +67,7 @@ class CommunityRepository {
     final seenKeys = (prefs.getStringList(_kSeenNotifKeys) ?? const []).toSet();
 
     final remote = await _api.fetchAnnouncements(baseUrl: backendBaseUrl);
+    final errorMessage = remote == null ? _api.lastError : null;
     if (remote != null) {
       await _db.replaceAnnouncements(
         remote
@@ -108,32 +111,34 @@ class CommunityRepository {
     }
 
     // Also pull dedicated admin notifications feed when available on server
-    final info = await _install.ensureInstallationId();
-    final feed = await _api.fetchNotificationFeed(
-      baseUrl: backendBaseUrl,
-      installationId: info.installationId,
-    );
-    if (feed != null) {
-      for (final item in feed) {
-        final id = item['id']?.toString() ?? '';
-        if (id.isEmpty) continue;
-        final key = 'notif_$id';
-        if (!seenKeys.contains(key)) {
-          seenKeys.add(key);
-          final ext = item['external_url']?.toString();
-          newNotifications.add(
-            NotificationActionPayload(
-              title: item['title']?.toString() ?? 'CODE CLASH',
-              body: item['body']?.toString() ?? '',
-              internalRoute: item['internal_route']?.toString(),
-              externalUrl: NotificationActionPayload.isTrustedExternalUrl(ext)
-                  ? ext
-                  : null,
-            ),
-          );
+    try {
+      final info = await _install.ensureInstallationId();
+      final feed = await _api.fetchNotificationFeed(
+        baseUrl: backendBaseUrl,
+        installationId: info.installationId,
+      );
+      if (feed != null) {
+        for (final item in feed) {
+          final id = item['id']?.toString() ?? '';
+          if (id.isEmpty) continue;
+          final key = 'notif_$id';
+          if (!seenKeys.contains(key)) {
+            seenKeys.add(key);
+            final ext = item['external_url']?.toString();
+            newNotifications.add(
+              NotificationActionPayload(
+                title: item['title']?.toString() ?? 'CODE CLASH',
+                body: item['body']?.toString() ?? '',
+                internalRoute: item['internal_route']?.toString(),
+                externalUrl: NotificationActionPayload.isTrustedExternalUrl(ext)
+                    ? ext
+                    : null,
+              ),
+            );
+          }
         }
       }
-    }
+    } catch (_) {}
 
     if (seenKeys.isNotEmpty) {
       await prefs.setStringList(
@@ -145,6 +150,7 @@ class CommunityRepository {
     return CommunitySyncResult(
       announcements: await loadCachedAnnouncements(),
       newNotifications: newNotifications,
+      errorMessage: errorMessage,
     );
   }
 

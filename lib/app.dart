@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'core/theme/app_colors.dart';
 import 'core/theme/app_theme.dart';
@@ -51,6 +52,7 @@ class _CodeClashAppState extends State<CodeClashApp>
 
   NotificationActionPayload? _pendingDeepLink;
   NotificationActionPayload? _foregroundBanner;
+  Timer? _backendPollTimer;
 
   @override
   void initState() {
@@ -124,7 +126,24 @@ class _CodeClashAppState extends State<CodeClashApp>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed && _ownsControllers) {
       _syncBackendState();
+      _startBackendPollTimer();
+    } else if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.detached) {
+      _backendPollTimer?.cancel();
+      _backendPollTimer = null;
     }
+  }
+
+  void _startBackendPollTimer() {
+    _backendPollTimer?.cancel();
+    _backendPollTimer = Timer.periodic(
+      const Duration(seconds: 45),
+      (_) {
+        if (mounted && _ownsControllers) {
+          _syncBackendState();
+        }
+      },
+    );
   }
 
   void _handleIncomingNotification(NotificationActionPayload payload) {
@@ -137,13 +156,27 @@ class _CodeClashAppState extends State<CodeClashApp>
 
   Future<void> _bootstrapRealApp() async {
     await _controller.initialize();
-    await _gitHubController.initialize();
+    try {
+      await _gitHubController.initialize();
+    } catch (_) {}
+
+    // Initialize local system notifications BEFORE syncing so newly fetched
+    // announcements/notifications immediately trigger a notification in the tray.
+    await _ownedPushService?.initLocalNotifications(
+      enabled: _controller.settings.notificationsEnabled,
+      onNotificationTap: (payload) {
+        if (mounted) {
+          setState(() => _pendingDeepLink = payload);
+        }
+      },
+    );
 
     // Register installation & pull announcements immediately (never wait on Firebase).
     await _syncBackendState();
+    _startBackendPollTimer();
 
-    // Initialize local notifications + FCM cleanly in parallel/afterward.
-    await _ownedPushService?.initialize(
+    // Optionally bind FCM if google-services.json / FirebaseOptions is present.
+    await _ownedPushService?.initializeFcm(
       enabled: _controller.settings.notificationsEnabled,
       onForegroundMessage: (payload) {
         if (mounted) {
@@ -169,16 +202,22 @@ class _CodeClashAppState extends State<CodeClashApp>
     final baseUrl = _controller.settings.backendBaseUrl;
     if (baseUrl.trim().isEmpty) return;
 
-    await _ownedInstallationService?.syncRegistrationAndHeartbeat(
-      backendBaseUrl: baseUrl,
-      analyticsOptOut: _controller.settings.analyticsOptOut,
-      fcmToken: _ownedPushService?.cachedToken,
-    );
-    await _announcementsController.refresh(backendBaseUrl: baseUrl);
+    try {
+      await _ownedInstallationService?.syncRegistrationAndHeartbeat(
+        backendBaseUrl: baseUrl,
+        analyticsOptOut: _controller.settings.analyticsOptOut,
+        fcmToken: _ownedPushService?.cachedToken,
+      );
+    } catch (_) {}
+
+    try {
+      await _announcementsController.refresh(backendBaseUrl: baseUrl);
+    } catch (_) {}
   }
 
   @override
   void dispose() {
+    _backendPollTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     if (_ownsControllers) {
       _controller.dispose();

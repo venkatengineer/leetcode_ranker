@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:code_clash/app.dart';
 import 'package:code_clash/data/local_database/app_database.dart';
+import 'package:code_clash/data/local_database/settings_store.dart';
 import 'package:code_clash/data/repositories/arena_repository.dart';
 import 'package:code_clash/data/repositories/community_repository.dart';
 import 'package:code_clash/data/repositories/github_repository.dart';
@@ -423,6 +424,62 @@ void main() {
     );
     expect(rows.length, 1);
     expect(rows.first.primaryScore, 120);
+    await db.close();
+  });
+
+  test('SettingsStore ignores stale cc_backend_url when defaultCompiledApiUrl is set',
+      () async {
+    SharedPreferences.setMockInitialValues(<String, Object>{
+      'cc_backend_url': 'http://10.0.2.2:8000',
+    });
+    final store = SettingsStore();
+    final loaded = await store.load();
+    expect(loaded.backendBaseUrl, 'https://codeclash.venkatengineer.site');
+  });
+
+  test('AnnouncementsController reports backend errors and clears them on success',
+      () async {
+    final db = AppDatabase.inMemory();
+    var fail = true;
+    final api = BackendApiClient(
+      httpClient: MockClient((req) async {
+        if (req.url.path == '/api/v1/announcements') {
+          if (fail) return http.Response('error', 503);
+          return http.Response(
+            jsonEncode([
+              {
+                'id': 'a1',
+                'title': 'Notice',
+                'summary': 'Sum',
+                'body': 'Body',
+                'category': 'general',
+                'priority': 'normal',
+                'published_at': DateTime.now().toIso8601String(),
+              },
+            ]),
+            200,
+          );
+        }
+        return http.Response('{}', 200);
+      }),
+    );
+    final repo = CommunityRepository(
+      database: db,
+      apiClient: api,
+      installationService: InstallationService(database: db, apiClient: api),
+    );
+    final ctrl = AnnouncementsController(repository: repo);
+
+    await ctrl.refresh(backendBaseUrl: 'https://codeclash.venkatengineer.site');
+    expect(ctrl.statusMessage, contains('HTTP 503'));
+    expect(ctrl.items, isEmpty);
+
+    fail = false;
+    await ctrl.refresh(backendBaseUrl: 'https://codeclash.venkatengineer.site');
+    expect(ctrl.statusMessage, isNull);
+    expect(ctrl.items.length, 1);
+
+    ctrl.dispose();
     await db.close();
   });
 }

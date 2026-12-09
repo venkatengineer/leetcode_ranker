@@ -12,9 +12,28 @@ class BackendApiClient {
   final http.Client _client;
   final bool _ownsClient;
   final Duration timeout;
+  String? _lastError;
+
+  String? get lastError => _lastError;
+
+  static const Map<String, String> _baseHeaders = <String, String>{
+    'Accept': 'application/json',
+    'User-Agent': 'CodeClashApp/1.3.0 (Android)',
+  };
+
+  static const Map<String, String> _jsonHeaders = <String, String>{
+    'Accept': 'application/json',
+    'Content-Type': 'application/json',
+    'User-Agent': 'CodeClashApp/1.3.0 (Android)',
+  };
 
   String _cleanBase(String baseUrl) {
-    final trimmed = baseUrl.trim();
+    var trimmed = baseUrl.trim();
+    if (trimmed.isNotEmpty &&
+        !trimmed.startsWith('https://') &&
+        !trimmed.startsWith('http://')) {
+      trimmed = 'https://$trimmed';
+    }
     return trimmed.endsWith('/')
         ? trimmed.substring(0, trimmed.length - 1)
         : trimmed;
@@ -30,11 +49,12 @@ class BackendApiClient {
     bool analyticsOptOut = false,
   }) async {
     if (baseUrl.trim().isEmpty) return false;
+    _lastError = null;
     try {
       final resp = await _client
           .post(
             Uri.parse('${_cleanBase(baseUrl)}/api/v1/installations/register'),
-            headers: const {'Content-Type': 'application/json'},
+            headers: _jsonHeaders,
             body: jsonEncode(<String, dynamic>{
               'installation_id': installationId,
               'app_version': appVersion,
@@ -45,8 +65,13 @@ class BackendApiClient {
             }),
           )
           .timeout(timeout);
-      return resp.statusCode >= 200 && resp.statusCode < 300;
-    } catch (_) {
+      if (resp.statusCode < 200 || resp.statusCode >= 300) {
+        _lastError = 'Server returned HTTP ${resp.statusCode}.';
+        return false;
+      }
+      return true;
+    } catch (e) {
+      _lastError = 'Connection error: $e';
       return false;
     }
   }
@@ -60,11 +85,12 @@ class BackendApiClient {
     bool analyticsOptOut = false,
   }) async {
     if (baseUrl.trim().isEmpty) return false;
+    _lastError = null;
     try {
       final resp = await _client
           .post(
             Uri.parse('${_cleanBase(baseUrl)}/api/v1/installations/heartbeat'),
-            headers: const {'Content-Type': 'application/json'},
+            headers: _jsonHeaders,
             body: jsonEncode(<String, dynamic>{
               'installation_id': installationId,
               'app_version': appVersion,
@@ -74,8 +100,13 @@ class BackendApiClient {
             }),
           )
           .timeout(timeout);
-      return resp.statusCode >= 200 && resp.statusCode < 300;
-    } catch (_) {
+      if (resp.statusCode < 200 || resp.statusCode >= 300) {
+        _lastError = 'Heartbeat HTTP ${resp.statusCode}.';
+        return false;
+      }
+      return true;
+    } catch (e) {
+      _lastError = 'Heartbeat error: $e';
       return false;
     }
   }
@@ -91,7 +122,7 @@ class BackendApiClient {
       await _client
           .post(
             Uri.parse('${_cleanBase(baseUrl)}/api/v1/analytics/event'),
-            headers: const {'Content-Type': 'application/json'},
+            headers: _jsonHeaders,
             body: jsonEncode(<String, dynamic>{
               'installation_id': installationId,
               'event_name': eventName,
@@ -106,21 +137,32 @@ class BackendApiClient {
     required String baseUrl,
   }) async {
     if (baseUrl.trim().isEmpty) return null;
+    _lastError = null;
     try {
       final resp = await _client
-          .get(Uri.parse('${_cleanBase(baseUrl)}/api/v1/announcements'))
+          .get(
+            Uri.parse('${_cleanBase(baseUrl)}/api/v1/announcements'),
+            headers: _baseHeaders,
+          )
           .timeout(timeout);
-      if (resp.statusCode != 200) return null;
+      if (resp.statusCode != 200) {
+        _lastError = 'Announcements failed (HTTP ${resp.statusCode}).';
+        return null;
+      }
       final decoded = jsonDecode(resp.body);
       final list = decoded is List
           ? decoded
           : (decoded is Map<String, dynamic> ? decoded['items'] : null);
-      if (list is! List) return null;
+      if (list is! List) {
+        _lastError = 'Invalid response format from announcements server.';
+        return null;
+      }
       return list
           .whereType<Map<String, dynamic>>()
           .map(AnnouncementItem.fromJson)
           .toList();
-    } catch (_) {
+    } catch (e) {
+      _lastError = 'Unable to reach announcements server ($e).';
       return null;
     }
   }
@@ -137,7 +179,7 @@ class BackendApiClient {
             Uri.parse(
               '${_cleanBase(baseUrl)}/api/v1/announcements/${Uri.encodeComponent(announcementId)}/read',
             ),
-            headers: const {'Content-Type': 'application/json'},
+            headers: _jsonHeaders,
             body: jsonEncode({'installation_id': installationId}),
           )
           .timeout(timeout);
@@ -155,6 +197,7 @@ class BackendApiClient {
             Uri.parse(
               '${_cleanBase(baseUrl)}/api/v1/updates/check?version=${Uri.encodeComponent(currentVersion)}',
             ),
+            headers: _baseHeaders,
           )
           .timeout(timeout);
       if (resp.statusCode != 200) return null;
@@ -177,6 +220,7 @@ class BackendApiClient {
             Uri.parse(
               '${_cleanBase(baseUrl)}/api/v1/notifications/feed?installation_id=${Uri.encodeComponent(installationId)}',
             ),
+            headers: _baseHeaders,
           )
           .timeout(timeout);
       if (resp.statusCode != 200) return null;

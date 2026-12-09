@@ -69,12 +69,15 @@ class SettingsStore {
   Future<AppSettingsData> load() async {
     final prefs = await SharedPreferences.getInstance();
     final savedUrl = prefs.getString(_kBackendUrl)?.trim() ?? '';
+    final effectiveUrl = defaultCompiledApiUrl.isNotEmpty
+        ? defaultCompiledApiUrl
+        : savedUrl;
     return AppSettingsData(
       reducedMotionOverride: prefs.getBool(_kReducedMotion) ?? false,
       hapticsEnabled: prefs.getBool(_kHaptics) ?? true,
       showComparisonAlerts: prefs.getBool(_kAlerts) ?? true,
       weeklyTarget: prefs.getString(_kWeeklyTarget) ?? '20 PROBLEMS',
-      backendBaseUrl: savedUrl.isNotEmpty ? savedUrl : defaultCompiledApiUrl,
+      backendBaseUrl: effectiveUrl,
       analyticsOptOut: prefs.getBool(_kAnalyticsOptOut) ?? false,
       notificationsEnabled: prefs.getBool(_kNotifications) ?? true,
       leetCodeWeightPercent: prefs.getInt(_kLcWeight) ?? 50,
