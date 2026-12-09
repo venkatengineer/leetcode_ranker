@@ -52,11 +52,13 @@ class _MainShellState extends State<MainShell> {
   void initState() {
     super.initState();
     _showOpening = widget.showOpeningOnLaunch;
-    if (widget.pendingDeepLink != null) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _handleNotificationNavigation(widget.pendingDeepLink!);
-      });
-    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      widget.onBackendSyncRequested?.call();
+      if (widget.pendingDeepLink != null) {
+        _handleNotificationNavigation(widget.pendingDeepLink!);
+      }
+    });
   }
 
   @override

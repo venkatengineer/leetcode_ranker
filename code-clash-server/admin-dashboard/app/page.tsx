@@ -39,6 +39,8 @@ export default function AdminDashboardPage() {
   const [notifications, setNotifications] = useState<NotificationHistoryItem[]>([]);
   const [updates, setUpdates] = useState<UpdateConfig | null>(null);
   const [auditLogs, setAuditLogs] = useState<AuditLogItem[]>([]);
+  const [refreshing, setRefreshing] = useState(false);
+  const [lastRefreshed, setLastRefreshed] = useState<string>("");
 
   useEffect(() => {
     const saved = window.sessionStorage.getItem("cc_admin_token");
@@ -46,31 +48,40 @@ export default function AdminDashboardPage() {
   }, []);
 
   const loadAll = useCallback(async (authToken: string) => {
-    const [h, a, inst, ann, notif, upd, logs] = await Promise.all([
-      adminApi.health(),
-      adminApi.analytics(authToken),
-      adminApi.installations(authToken),
-      adminApi.announcements(authToken),
-      adminApi.notificationHistory(authToken),
-      adminApi.getUpdates(authToken),
-      adminApi.auditLogs(authToken),
-    ]);
-    setHealth(h);
-    setAnalytics(a);
-    setInstallations(inst);
-    setAnnouncements(ann);
-    setNotifications(notif);
-    setUpdates(upd);
-    setAuditLogs(logs);
+    setRefreshing(true);
+    try {
+      const [h, a, inst, ann, notif, upd, logs] = await Promise.all([
+        adminApi.health(),
+        adminApi.analytics(authToken),
+        adminApi.installations(authToken),
+        adminApi.announcements(authToken),
+        adminApi.notificationHistory(authToken),
+        adminApi.getUpdates(authToken),
+        adminApi.auditLogs(authToken),
+      ]);
+      setHealth(h);
+      setAnalytics(a);
+      setInstallations(inst);
+      setAnnouncements(ann);
+      setNotifications(notif);
+      setUpdates(upd);
+      setAuditLogs(logs);
+      setLastRefreshed(new Date().toLocaleTimeString());
+    } finally {
+      setRefreshing(false);
+    }
   }, []);
 
   useEffect(() => {
-    if (token) {
-      loadAll(token).catch(() => {
-        window.sessionStorage.removeItem("cc_admin_token");
-        setToken(null);
-      });
-    }
+    if (!token) return;
+    loadAll(token).catch(() => {
+      window.sessionStorage.removeItem("cc_admin_token");
+      setToken(null);
+    });
+    const timer = window.setInterval(() => {
+      loadAll(token).catch(() => {});
+    }, 10000);
+    return () => window.clearInterval(timer);
   }, [token, loadAll]);
 
   async function handleLogin(e: React.FormEvent) {
@@ -153,22 +164,39 @@ export default function AdminDashboardPage() {
             </p>
           </div>
         </div>
-        <button
-          onClick={() => {
-            window.sessionStorage.removeItem("cc_admin_token");
-            setToken(null);
-          }}
-          className="text-xs border border-offwhite/20 px-3 py-1.5 rounded hover:border-vermilion"
-        >
-          Sign Out
-        </button>
+        <div className="flex items-center gap-3">
+          {lastRefreshed && (
+            <span className="text-[11px] text-offwhite/50">
+              Synced {lastRefreshed}
+            </span>
+          )}
+          <button
+            onClick={() => token && loadAll(token)}
+            disabled={refreshing}
+            className="text-xs border border-clashblue/60 text-clashblue px-3 py-1.5 rounded hover:bg-clashblue/10 disabled:opacity-50"
+          >
+            {refreshing ? "Refreshing..." : "Refresh"}
+          </button>
+          <button
+            onClick={() => {
+              window.sessionStorage.removeItem("cc_admin_token");
+              setToken(null);
+            }}
+            className="text-xs border border-offwhite/20 px-3 py-1.5 rounded hover:border-vermilion"
+          >
+            Sign Out
+          </button>
+        </div>
       </header>
 
       <nav className="border-b border-offwhite/10 bg-surface px-6 flex gap-2 overflow-x-auto">
         {tabs.map((t) => (
           <button
             key={t.key}
-            onClick={() => setTab(t.key)}
+            onClick={() => {
+              setTab(t.key);
+              if (token) loadAll(token).catch(() => {});
+            }}
             className={`px-4 py-3 text-xs tracking-wider uppercase font-semibold border-b-2 whitespace-nowrap ${
               tab === t.key
                 ? "border-vermilion text-offwhite"
