@@ -257,7 +257,6 @@ class _MainShellState extends State<MainShell> {
         key: const ValueKey('tab_settings'),
         controller: widget.controller,
         onOpenFriends: () => setState(() => _tabIndex = 2),
-        onBackendSyncRequested: widget.onBackendSyncRequested,
       ),
     ];
 

@@ -14,12 +14,10 @@ class SettingsScreen extends StatefulWidget {
     super.key,
     required this.controller,
     required this.onOpenFriends,
-    this.onBackendSyncRequested,
   });
 
   final ArenaController controller;
   final VoidCallback onOpenFriends;
-  final VoidCallback? onBackendSyncRequested;
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -27,22 +25,13 @@ class SettingsScreen extends StatefulWidget {
 
 class _SettingsScreenState extends State<SettingsScreen> {
   final TextEditingController _usernameController = TextEditingController();
-  final TextEditingController _backendUrlController = TextEditingController();
   bool _editingProfile = false;
   bool _isUpdatingProfile = false;
   String? _profileError;
-  String? _backendSavedNotice;
-
-  @override
-  void initState() {
-    super.initState();
-    _backendUrlController.text = widget.controller.settings.backendBaseUrl;
-  }
 
   @override
   void dispose() {
     _usernameController.dispose();
-    _backendUrlController.dispose();
     super.dispose();
   }
 
@@ -443,94 +432,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
         const SizedBox(height: 20),
         const DiagonalDivider(
-          label: 'COMMUNITY SERVER & PRIVACY',
+          label: 'COMMUNITY & PRIVACY',
           accentColor: AppColors.accentBlue,
         ),
         const SizedBox(height: 10),
-        Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: AppColors.surfaceElevated,
-            borderRadius: BorderRadius.circular(4),
-            border: Border.all(color: AppColors.borderSubtle),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'SELF-HOSTED BACKEND URL',
-                style: AppTypography.statLabel(
-                  fontSize: 10,
-                  color: AppColors.accentBlue,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _backendUrlController,
-                      style: AppTypography.body(
-                        fontSize: 13.5,
-                        color: AppColors.offWhite,
-                      ),
-                      decoration: InputDecoration(
-                        hintText: 'https://api.your-domain.com',
-                        hintStyle: AppTypography.bodySmall(
-                          color: AppColors.textMuted,
-                        ),
-                        filled: true,
-                        fillColor: AppColors.obsidianBlack,
-                        isDense: true,
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 10,
-                        ),
-                        enabledBorder: const OutlineInputBorder(
-                          borderSide: BorderSide(color: AppColors.borderSubtle),
-                        ),
-                        focusedBorder: const OutlineInputBorder(
-                          borderSide: BorderSide(color: AppColors.accentBlue),
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  ClashButton(
-                    label: 'SAVE',
-                    backgroundColor: AppColors.accentBlue,
-                    borderColor: AppColors.accentBlue,
-                    onPressed: () async {
-                      await widget.controller.setBackendBaseUrl(
-                        _backendUrlController.text,
-                      );
-                      widget.onBackendSyncRequested?.call();
-                      if (mounted) {
-                        setState(() {
-                          _backendSavedNotice = 'Backend URL saved.';
-                        });
-                      }
-                    },
-                    hapticsEnabled: widget.controller.hapticsEnabled,
-                    reduceMotion: reduce,
-                    compact: true,
-                  ),
-                ],
-              ),
-              if (_backendSavedNotice != null) ...[
-                const SizedBox(height: 6),
-                Text(
-                  _backendSavedNotice!,
-                  style: AppTypography.statLabel(
-                    fontSize: 10,
-                    color: AppColors.championshipGold,
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
-        const SizedBox(height: 8),
         _SettingsToggleTile(
           title: 'PUSH NOTIFICATIONS (FCM)',
           subtitle: 'Receive official announcements and APK update alerts.',

@@ -404,6 +404,7 @@ void main() {
     expect(find.text('@venkatengineer'), findsOneWidget);
     expect(find.text('@venkat__engineer'), findsOneWidget);
     expect(find.text('OPEN GITHUB ISSUES'), findsOneWidget);
+    expect(find.text('SELF-HOSTED BACKEND URL'), findsNothing);
     expect(
       find.textContaining('venkatengineer/leetcode_ranker'),
       findsOneWidget,

@@ -81,9 +81,7 @@ class _CodeClashAppState extends State<CodeClashApp> {
         _gitHubController.initialize();
       }
       if (widget.announcementsController == null) {
-        _announcementsController.initialize(
-          backendBaseUrl: _controller.settings.backendBaseUrl,
-        );
+        _announcementsController.initialize(backendBaseUrl: '');
       }
     } else {
       final db = AppDatabase();

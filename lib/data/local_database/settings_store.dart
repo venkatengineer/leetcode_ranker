@@ -6,7 +6,7 @@ class AppSettingsData {
     this.hapticsEnabled = true,
     this.showComparisonAlerts = true,
     this.weeklyTarget = '20 PROBLEMS',
-    this.backendBaseUrl = '',
+    this.backendBaseUrl = SettingsStore.defaultCompiledApiUrl,
     this.analyticsOptOut = false,
     this.notificationsEnabled = true,
     this.leetCodeWeightPercent = 50,
@@ -63,18 +63,18 @@ class SettingsStore {
 
   static const String defaultCompiledApiUrl = String.fromEnvironment(
     'CODE_CLASH_API_URL',
-    defaultValue: '',
+    defaultValue: 'https://codeclash.venkatengineer.site',
   );
 
   Future<AppSettingsData> load() async {
     final prefs = await SharedPreferences.getInstance();
+    final savedUrl = prefs.getString(_kBackendUrl)?.trim() ?? '';
     return AppSettingsData(
       reducedMotionOverride: prefs.getBool(_kReducedMotion) ?? false,
       hapticsEnabled: prefs.getBool(_kHaptics) ?? true,
       showComparisonAlerts: prefs.getBool(_kAlerts) ?? true,
       weeklyTarget: prefs.getString(_kWeeklyTarget) ?? '20 PROBLEMS',
-      backendBaseUrl:
-          prefs.getString(_kBackendUrl) ?? defaultCompiledApiUrl,
+      backendBaseUrl: savedUrl.isNotEmpty ? savedUrl : defaultCompiledApiUrl,
       analyticsOptOut: prefs.getBool(_kAnalyticsOptOut) ?? false,
       notificationsEnabled: prefs.getBool(_kNotifications) ?? true,
       leetCodeWeightPercent: prefs.getInt(_kLcWeight) ?? 50,
