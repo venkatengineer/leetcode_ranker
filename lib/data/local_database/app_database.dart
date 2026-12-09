@@ -291,6 +291,17 @@ class AppDatabase extends _$AppDatabase {
     return into(cachedAnnouncements).insertOnConflictUpdate(item);
   }
 
+  Future<void> replaceAnnouncements(
+    List<CachedAnnouncementsCompanion> items,
+  ) async {
+    await transaction(() async {
+      await delete(cachedAnnouncements).go();
+      for (final item in items) {
+        await into(cachedAnnouncements).insert(item);
+      }
+    });
+  }
+
   Future<void> markAnnouncementRead(String id) {
     return (update(cachedAnnouncements)..where((t) => t.id.equals(id)))
         .write(const CachedAnnouncementsCompanion(isRead: Value(true)));

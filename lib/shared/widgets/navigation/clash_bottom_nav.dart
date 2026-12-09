@@ -37,7 +37,7 @@ class ClashBottomNav extends StatelessWidget {
 
   static const destinations = <ClashNavDestination>[
     ClashNavDestination(
-      label: 'ARENA',
+      label: 'LEETCODE',
       icon: Icons.leaderboard_outlined,
       activeIcon: Icons.leaderboard_sharp,
       code: '01',

@@ -1,6 +1,9 @@
+import 'dart:convert';
+import 'dart:io';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 class NotificationActionPayload {
   const NotificationActionPayload({
@@ -31,6 +34,25 @@ class NotificationActionPayload {
     return allowedHosts.contains(uri.host.toLowerCase());
   }
 
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'title': title,
+        'body': body,
+        'internal_route': internalRoute,
+        'announcement_id': announcementId,
+        'external_url': externalUrl,
+      };
+
+  factory NotificationActionPayload.fromJson(Map<String, dynamic> data) {
+    final ext = data['external_url']?.toString();
+    return NotificationActionPayload(
+      title: data['title']?.toString() ?? 'CODE CLASH',
+      body: data['body']?.toString() ?? '',
+      internalRoute: data['internal_route']?.toString(),
+      announcementId: data['announcement_id']?.toString(),
+      externalUrl: isTrustedExternalUrl(ext) ? ext : null,
+    );
+  }
+
   factory NotificationActionPayload.fromRemoteMessage(RemoteMessage msg) {
     final data = msg.data;
     final ext = data['external_url']?.toString();
@@ -44,14 +66,22 @@ class NotificationActionPayload {
   }
 }
 
-/// Firebase Cloud Messaging wrapper that degrades gracefully when Firebase is
-/// not yet configured (`google-services.json` absent or offline test runner).
+/// Hybrid notification service:
+/// - Always initializes local system notifications so announcements & backend
+///   admin notifications display in the Android notification shade even without
+///   a Firebase `google-services.json` bundle.
+/// - Also binds Firebase Cloud Messaging when FirebaseOptions / `google-services.json`
+///   is configured.
 class PushNotificationService {
+  final FlutterLocalNotificationsPlugin _local =
+      FlutterLocalNotificationsPlugin();
+
   String? _cachedToken;
-  bool _initialized = false;
+  bool _fcmInitialized = false;
+  bool _localInitialized = false;
 
   String? get cachedToken => _cachedToken;
-  bool get isInitialized => _initialized;
+  bool get isInitialized => _fcmInitialized;
 
   Future<void> initialize({
     required bool enabled,
@@ -60,6 +90,9 @@ class PushNotificationService {
     ValueChanged<String>? onTokenRefresh,
   }) async {
     if (!enabled) return;
+
+    await _initLocalNotifications(onNotificationTap);
+
     try {
       if (Firebase.apps.isEmpty) {
         await Firebase.initializeApp();
@@ -71,10 +104,12 @@ class PushNotificationService {
         onTokenRefresh?.call(newToken);
       });
       await messaging.register();
-      _initialized = true;
+      _fcmInitialized = true;
 
       FirebaseMessaging.onMessage.listen((msg) {
-        onForegroundMessage(NotificationActionPayload.fromRemoteMessage(msg));
+        final payload = NotificationActionPayload.fromRemoteMessage(msg);
+        onForegroundMessage(payload);
+        showLocalNotification(payload);
       });
 
       FirebaseMessaging.onMessageOpenedApp.listen((msg) {
@@ -87,7 +122,72 @@ class PushNotificationService {
       }
     } catch (_) {
       // Safe fallback when google-services.json / FirebaseOptions is absent.
-      _initialized = false;
+      _fcmInitialized = false;
     }
+  }
+
+  Future<void> _initLocalNotifications(
+    ValueChanged<NotificationActionPayload> onNotificationTap,
+  ) async {
+    if (_localInitialized || kIsWeb) return;
+    try {
+      const androidInit = AndroidInitializationSettings('@mipmap/ic_launcher');
+      const darwinInit = DarwinInitializationSettings();
+      const linuxInit = LinuxInitializationSettings(
+        defaultActionName: 'Open notification',
+      );
+      const settings = InitializationSettings(
+        android: androidInit,
+        iOS: darwinInit,
+        macOS: darwinInit,
+        linux: linuxInit,
+      );
+
+      await _local.initialize(
+        settings,
+        onDidReceiveNotificationResponse: (resp) {
+          if (resp.payload == null || resp.payload!.isEmpty) return;
+          try {
+            final map = jsonDecode(resp.payload!);
+            if (map is Map<String, dynamic>) {
+              onNotificationTap(NotificationActionPayload.fromJson(map));
+            }
+          } catch (_) {}
+        },
+      );
+
+      if (Platform.isAndroid) {
+        await _local
+            .resolvePlatformSpecificImplementation<
+                AndroidFlutterLocalNotificationsPlugin>()
+            ?.requestNotificationsPermission();
+      }
+      _localInitialized = true;
+    } catch (_) {
+      _localInitialized = false;
+    }
+  }
+
+  Future<void> showLocalNotification(NotificationActionPayload payload) async {
+    if (!_localInitialized || kIsWeb) return;
+    try {
+      const androidDetails = AndroidNotificationDetails(
+        'code_clash_community',
+        'CODE CLASH Bulletins',
+        channelDescription: 'Official announcements and release notifications',
+        importance: Importance.high,
+        priority: Priority.high,
+      );
+      const details = NotificationDetails(android: androidDetails);
+      final notifId =
+          DateTime.now().millisecondsSinceEpoch.remainder(0x7fffffff);
+      await _local.show(
+        notifId,
+        payload.title,
+        payload.body,
+        details,
+        payload: jsonEncode(payload.toJson()),
+      );
+    } catch (_) {}
   }
 }

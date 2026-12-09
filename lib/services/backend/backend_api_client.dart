@@ -166,6 +166,28 @@ class BackendApiClient {
     }
   }
 
+  Future<List<Map<String, dynamic>>?> fetchNotificationFeed({
+    required String baseUrl,
+    required String installationId,
+  }) async {
+    if (baseUrl.trim().isEmpty) return null;
+    try {
+      final resp = await _client
+          .get(
+            Uri.parse(
+              '${_cleanBase(baseUrl)}/api/v1/notifications/feed?installation_id=${Uri.encodeComponent(installationId)}',
+            ),
+          )
+          .timeout(timeout);
+      if (resp.statusCode != 200) return null;
+      final decoded = jsonDecode(resp.body);
+      if (decoded is! List) return null;
+      return decoded.whereType<Map<String, dynamic>>().toList();
+    } catch (_) {
+      return null;
+    }
+  }
+
   void dispose() {
     if (_ownsClient) _client.close();
   }

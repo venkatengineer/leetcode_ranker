@@ -332,27 +332,35 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // Navigate to GitHub Arena
+    // Navigate to GitHub Arena (clean leaderboard matching LeetCode page)
     await tester.tap(find.text('GITHUB'));
     await tester.pumpAndSettle();
+    expect(find.text('GITHUB ARENA READY'), findsOneWidget);
 
-    expect(find.text('ENTER YOUR GITHUB USERNAME'), findsOneWidget);
+    // Jump to Friends -> GitHub tab to set handle and add friends
+    await tester.tap(find.text('OPEN FRIENDS // GITHUB'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('YOUR GITHUB HANDLE'), findsOneWidget);
     await tester.enterText(find.byType(TextField).first, 'gh_alpha');
-    await tester.tap(find.text('SET HANDLE'));
+    await tester.tap(find.text('SET MINE'));
     await tester.pumpAndSettle();
 
     expect(find.textContaining('@gh_alpha'), findsWidgets);
 
-    // Add friend gh_beta
-    await tester.enterText(find.byType(TextField).at(0), 'gh_beta');
-    await tester.tap(find.text('ADD'));
+    // Add GitHub friend gh_beta right inside Friends -> GitHub tab
+    await tester.enterText(find.byType(TextField).first, 'gh_beta');
+    await tester.tap(find.text('ADD FRIEND'));
     await tester.pumpAndSettle();
 
     expect(ghCtrl.allPlayers.length, 2);
     // Default sort by totalContributions -> gh_alpha (410) #1
     expect(ghCtrl.allPlayers.first.username, 'gh_alpha');
 
-    // Sort by STARS -> gh_beta (250 stars) becomes #1
+    // Switch back to GITHUB leaderboard page and sort by STARS -> gh_beta (250 stars) becomes #1
+    await tester.tap(find.text('GITHUB'));
+    await tester.pumpAndSettle();
+
     await tester.scrollUntilVisible(
       find.text('STARS'),
       150,
@@ -390,6 +398,11 @@ void main() {
     await tester.tap(find.text('GITHUB ARENA SEASON 1'));
     await tester.pumpAndSettle();
     expect(annCtrl.unreadCount, 0);
+
+    // Verify LEETCODE tab label exists
+    await tester.tap(find.text('BACK'));
+    await tester.pumpAndSettle();
+    expect(find.text('LEETCODE'), findsOneWidget);
   });
 
   test('Drift historical snapshots store LeetCode daily records cleanly', () async {

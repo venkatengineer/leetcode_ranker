@@ -45,6 +45,7 @@ class MainShell extends StatefulWidget {
 
 class _MainShellState extends State<MainShell> {
   int _tabIndex = 0;
+  FriendsPlatformTab _friendsTab = FriendsPlatformTab.leetcode;
   late bool _showOpening;
 
   @override
@@ -213,7 +214,10 @@ class _MainShellState extends State<MainShell> {
         controller: widget.controller,
         onOpenPlayer: (p) => _openPlayerDetails(p, heroPrefix: 'player_avatar'),
         onOpenActivityTab: () => setState(() => _tabIndex = 3),
-        onOpenFriendsTab: () => setState(() => _tabIndex = 2),
+        onOpenFriendsTab: () => setState(() {
+          _friendsTab = FriendsPlatformTab.leetcode;
+          _tabIndex = 2;
+        }),
       ),
       ListenableBuilder(
         key: const ValueKey('tab_github'),
@@ -228,13 +232,29 @@ class _MainShellState extends State<MainShell> {
             onOpenComparison: () => _openComparison(
               scope: ComparisonScope.crossPlatform,
             ),
+            onManageGitHubFriends: () => setState(() {
+              _friendsTab = FriendsPlatformTab.github;
+              _tabIndex = 2;
+            }),
           );
         },
       ),
-      FriendsScreen(
+      ListenableBuilder(
         key: const ValueKey('tab_friends'),
-        controller: widget.controller,
-        onOpenPlayer: (p) => _openPlayerDetails(p, heroPrefix: 'friend_avatar'),
+        listenable: Listenable.merge([
+          widget.controller,
+          widget.gitHubController,
+        ]),
+        builder: (context, _) {
+          return FriendsScreen(
+            controller: widget.controller,
+            gitHubController: widget.gitHubController,
+            initialTab: _friendsTab,
+            onOpenLeetCodePlayer: (p) =>
+                _openPlayerDetails(p, heroPrefix: 'friend_avatar'),
+            onOpenGitHubPlayer: _openGitHubProfile,
+          );
+        },
       ),
       ActivityScreen(
         key: const ValueKey('tab_activity'),
@@ -288,7 +308,12 @@ class _MainShellState extends State<MainShell> {
                         false,
                 hapticsEnabled: widget.controller.hapticsEnabled,
                 reduceMotion: widget.controller.reducedMotionOverride,
-                onSelect: (idx) => setState(() => _tabIndex = idx),
+                onSelect: (idx) {
+                  setState(() => _tabIndex = idx);
+                  if (idx == 4) {
+                    widget.onBackendSyncRequested?.call();
+                  }
+                },
               );
             },
           ),

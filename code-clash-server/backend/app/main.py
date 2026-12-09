@@ -8,6 +8,7 @@ from app.api import (
     github,
     health,
     installations,
+    notifications,
     updates,
 )
 from app.config import get_settings
@@ -51,6 +52,7 @@ def create_app() -> FastAPI:
     app.include_router(installations.router)
     app.include_router(analytics.router)
     app.include_router(announcements.router)
+    app.include_router(notifications.router)
     app.include_router(updates.router)
     app.include_router(github.router)
     app.include_router(admin.router)

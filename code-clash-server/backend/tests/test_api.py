@@ -130,6 +130,26 @@ def test_admin_auth_announcements_updates_and_notifications(client):
     )
     assert untrusted.status_code == 400
 
+    # Confirmed notification dispatch appears in /notifications/feed
+    sent = client.post(
+        "/api/v1/admin/notifications/send",
+        headers=headers,
+        json={
+            "title": "ARENA LIVE",
+            "body": "Check out the new season.",
+            "category": "general",
+            "audience": "all_active",
+            "internal_route": "github_arena",
+            "confirmed": True,
+        },
+    )
+    assert sent.status_code == 200
+    feed = client.get(
+        "/api/v1/notifications/feed?installation_id=11111111-2222-3333-4444-555555555555"
+    )
+    assert feed.status_code == 200
+    assert any(n["title"] == "ARENA LIVE" for n in feed.json())
+
     # Update release config & check semver comparison
     upd = client.put(
         "/api/v1/admin/updates",

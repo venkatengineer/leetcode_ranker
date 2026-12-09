@@ -35,7 +35,8 @@ class CodeClashApp extends StatefulWidget {
   State<CodeClashApp> createState() => _CodeClashAppState();
 }
 
-class _CodeClashAppState extends State<CodeClashApp> {
+class _CodeClashAppState extends State<CodeClashApp>
+    with WidgetsBindingObserver {
   late final ArenaController _controller;
   late final GitHubController _gitHubController;
   late final AnnouncementsController _announcementsController;
@@ -54,6 +55,7 @@ class _CodeClashAppState extends State<CodeClashApp> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _ownsControllers = widget.controller == null;
     if (widget.controller != null) {
       _controller = widget.controller!;
@@ -111,18 +113,36 @@ class _CodeClashAppState extends State<CodeClashApp> {
           apiClient: backend,
           installationService: install,
         ),
+        onNewNotification: _handleIncomingNotification,
       );
 
       _bootstrapRealApp();
     }
   }
 
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && _ownsControllers) {
+      _syncBackendState();
+    }
+  }
+
+  void _handleIncomingNotification(NotificationActionPayload payload) {
+    if (!_controller.settings.notificationsEnabled) return;
+    if (mounted) {
+      setState(() => _foregroundBanner = payload);
+    }
+    _ownedPushService?.showLocalNotification(payload);
+  }
+
   Future<void> _bootstrapRealApp() async {
     await _controller.initialize();
     await _gitHubController.initialize();
-    final baseUrl = _controller.settings.backendBaseUrl;
-    await _announcementsController.initialize(backendBaseUrl: baseUrl);
 
+    // Register installation & pull announcements immediately (never wait on Firebase).
+    await _syncBackendState();
+
+    // Initialize local notifications + FCM cleanly in parallel/afterward.
     await _ownedPushService?.initialize(
       enabled: _controller.settings.notificationsEnabled,
       onForegroundMessage: (payload) {
@@ -143,8 +163,6 @@ class _CodeClashAppState extends State<CodeClashApp> {
         );
       },
     );
-
-    await _syncBackendState();
   }
 
   Future<void> _syncBackendState() async {
@@ -161,6 +179,7 @@ class _CodeClashAppState extends State<CodeClashApp> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     if (_ownsControllers) {
       _controller.dispose();
       _gitHubController.dispose();

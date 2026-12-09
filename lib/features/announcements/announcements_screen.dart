@@ -105,6 +105,18 @@ class AnnouncementsScreen extends StatelessWidget {
                   ],
                 ),
               ),
+              IconButton(
+                onPressed: controller.isLoading
+                    ? null
+                    : () => controller.refresh(backendBaseUrl: backendBaseUrl),
+                tooltip: 'Refresh notices',
+                icon: Icon(
+                  Icons.refresh_sharp,
+                  color: controller.isLoading
+                      ? AppColors.textMuted
+                      : AppColors.offWhite,
+                ),
+              ),
               EditorialBadge(
                 text: '${controller.unreadCount} UNREAD',
                 borderColor: controller.unreadCount > 0

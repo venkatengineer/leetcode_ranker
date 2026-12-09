@@ -31,7 +31,9 @@ class InstallationService {
   String? get _osVersion {
     if (kIsWeb) return null;
     try {
-      return Platform.operatingSystemVersion;
+      final raw = Platform.operatingSystemVersion.trim();
+      if (raw.isEmpty) return null;
+      return raw.length > 120 ? raw.substring(0, 120) : raw;
     } catch (_) {
       return null;
     }

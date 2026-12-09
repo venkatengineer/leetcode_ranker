@@ -1,12 +1,16 @@
 import 'package:flutter/foundation.dart';
 import '../../data/repositories/community_repository.dart';
 import '../../models/announcement.dart';
+import '../../services/notifications/push_notification_service.dart';
 
 class AnnouncementsController extends ChangeNotifier {
-  AnnouncementsController({required CommunityRepository repository})
-      : _repo = repository;
+  AnnouncementsController({
+    required CommunityRepository repository,
+    this.onNewNotification,
+  }) : _repo = repository;
 
   final CommunityRepository _repo;
+  ValueChanged<NotificationActionPayload>? onNewNotification;
 
   List<AnnouncementItem> _items = const [];
   AppUpdateInfo? _updateInfo;
@@ -36,21 +40,24 @@ class AnnouncementsController extends ChangeNotifier {
 
     if (backendBaseUrl.trim().isEmpty) {
       _isLoading = false;
-      _statusMessage =
-          'Self-hosted backend URL not configured. Set it in Settings to fetch live announcements & updates.';
+      _statusMessage = 'Community backend URL not configured.';
       notifyListeners();
       return;
     }
 
-    final refreshed = await _repo.refreshAnnouncements(
+    final syncResult = await _repo.syncWithBackend(
       backendBaseUrl: backendBaseUrl,
     );
     final update = await _repo.checkForUpdates(backendBaseUrl: backendBaseUrl);
 
-    _items = refreshed;
+    _items = syncResult.announcements;
     _updateInfo = update;
     _isLoading = false;
     notifyListeners();
+
+    for (final notif in syncResult.newNotifications) {
+      onNewNotification?.call(notif);
+    }
   }
 
   Future<void> markRead(
