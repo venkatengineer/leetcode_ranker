@@ -22,12 +22,16 @@ class ClashBottomNav extends StatelessWidget {
     super.key,
     required this.currentIndex,
     required this.onSelect,
+    this.unreadNotices = 0,
+    this.updateAvailable = false,
     this.hapticsEnabled = true,
     this.reduceMotion = false,
   });
 
   final int currentIndex;
   final ValueChanged<int> onSelect;
+  final int unreadNotices;
+  final bool updateAvailable;
   final bool hapticsEnabled;
   final bool reduceMotion;
 
@@ -39,22 +43,34 @@ class ClashBottomNav extends StatelessWidget {
       code: '01',
     ),
     ClashNavDestination(
+      label: 'GITHUB',
+      icon: Icons.hub_outlined,
+      activeIcon: Icons.hub_sharp,
+      code: '02',
+    ),
+    ClashNavDestination(
       label: 'FRIENDS',
       icon: Icons.groups_outlined,
       activeIcon: Icons.groups_sharp,
-      code: '02',
+      code: '03',
     ),
     ClashNavDestination(
       label: 'ACTIVITY',
       icon: Icons.timeline_outlined,
       activeIcon: Icons.timeline_sharp,
-      code: '03',
+      code: '04',
+    ),
+    ClashNavDestination(
+      label: 'NOTICES',
+      icon: Icons.campaign_outlined,
+      activeIcon: Icons.campaign_sharp,
+      code: '05',
     ),
     ClashNavDestination(
       label: 'SETTINGS',
       icon: Icons.tune_outlined,
       activeIcon: Icons.tune_sharp,
-      code: '04',
+      code: '06',
     ),
   ];
 
@@ -71,8 +87,8 @@ class ClashBottomNav extends StatelessWidget {
         ),
       ),
       padding: EdgeInsets.only(
-        left: 8,
-        right: 8,
+        left: 4,
+        right: 4,
         top: 6,
         bottom: bottomInset > 0 ? bottomInset : 8,
       ),
@@ -80,10 +96,13 @@ class ClashBottomNav extends StatelessWidget {
         children: List<Widget>.generate(destinations.length, (index) {
           final item = destinations[index];
           final active = index == currentIndex;
+          final showDot =
+              (index == 4 && (unreadNotices > 0 || updateAvailable));
           return Expanded(
             child: _NavTabButton(
               destination: item,
               active: active,
+              showDot: showDot,
               reduceMotion: reduce,
               onTap: () {
                 if (index != currentIndex) {
@@ -103,12 +122,14 @@ class _NavTabButton extends StatefulWidget {
   const _NavTabButton({
     required this.destination,
     required this.active,
+    required this.showDot,
     required this.reduceMotion,
     required this.onTap,
   });
 
   final ClashNavDestination destination;
   final bool active;
+  final bool showDot;
   final bool reduceMotion;
   final VoidCallback onTap;
 
@@ -135,7 +156,7 @@ class _NavTabButtonState extends State<_NavTabButton> {
         duration: reduce ? Duration.zero : const Duration(milliseconds: 90),
         child: AnimatedContainer(
           duration: reduce ? Duration.zero : const Duration(milliseconds: 180),
-          padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 4),
+          padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 2),
           decoration: BoxDecoration(
             color: active
                 ? AppColors.vermilionRed.withValues(alpha: 0.12)
@@ -150,42 +171,42 @@ class _NavTabButtonState extends State<_NavTabButton> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                mainAxisSize: MainAxisSize.min,
+              Stack(
+                clipBehavior: Clip.none,
                 children: [
                   Icon(
                     active
                         ? widget.destination.activeIcon
                         : widget.destination.icon,
-                    size: 19,
+                    size: 18,
                     color: active
                         ? AppColors.offWhite
                         : AppColors.textSecondary,
                   ),
-                  if (active) ...[
-                    const SizedBox(width: 4),
-                    Text(
-                      widget.destination.code,
-                      style: AppTypography.statLabel(
-                        fontSize: 9,
+                  if (widget.showDot)
+                    Positioned(
+                      top: -2,
+                      right: -4,
+                      child: Container(
+                        width: 6,
+                        height: 6,
                         color: AppColors.championshipGold,
-                        letterSpacing: 0.8,
                       ),
                     ),
-                  ],
                 ],
               ),
               const SizedBox(height: 4),
-              Text(
-                widget.destination.label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppTypography.statLabel(
-                  fontSize: 10,
-                  color: active ? AppColors.offWhite : AppColors.textMuted,
-                  letterSpacing: 1.2,
-                  fontWeight: active ? FontWeight.w700 : FontWeight.w600,
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  widget.destination.label,
+                  maxLines: 1,
+                  style: AppTypography.statLabel(
+                    fontSize: 9,
+                    color: active ? AppColors.offWhite : AppColors.textMuted,
+                    letterSpacing: 0.9,
+                    fontWeight: active ? FontWeight.w700 : FontWeight.w600,
+                  ),
                 ),
               ),
             ],

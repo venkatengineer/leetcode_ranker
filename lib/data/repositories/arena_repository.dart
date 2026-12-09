@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 import '../../models/activity_event.dart';
+import '../../models/historical_snapshot.dart';
 import '../../models/leetcode_profile.dart';
 import '../../models/player.dart';
 import '../../services/leetcode/leetcode_exceptions.dart';
@@ -98,8 +99,12 @@ class ArenaRepository {
     ];
 
     final ranked = _rankPlayers(rawPlayers, preservePrev: true);
+    final dateKey = _isoDay(now);
     for (final p in ranked) {
       await _db.upsertPlayer(_playerToCompanion(p));
+      await _db.upsertDailySnapshot(
+        _leetcodeSnapshotCompanion(p, dateKey, now),
+      );
       for (final sub in p.recentSubmissions.take(3)) {
         await _db.insertLog(
           ActivityLogsCompanion.insert(
@@ -193,8 +198,12 @@ class ArenaRepository {
     }
 
     final reRanked = _rankPlayers(mergedPlayers, preservePrev: false);
+    final dateKey = _isoDay(now);
     for (final p in reRanked) {
       await _db.upsertPlayer(_playerToCompanion(p));
+      await _db.upsertDailySnapshot(
+        _leetcodeSnapshotCompanion(p, dateKey, now),
+      );
       if (p.previousRank != null && p.rankDelta != 0) {
         final isUp = p.rankDelta > 0;
         await _db.insertLog(
@@ -337,6 +346,57 @@ class ArenaRepository {
       lastSyncAt: null,
       lastSyncError: null,
       updateSyncError: true,
+    );
+  }
+
+  Future<List<HistoricalSnapshotEntry>> loadLeetCodeHistory(
+    String username,
+  ) async {
+    final rows = await _db.getSnapshotsForUser(
+      platform: 'leetcode',
+      username: username,
+    );
+    return rows
+        .map(
+          (r) => HistoricalSnapshotEntry(
+            platform: r.platform,
+            username: r.username,
+            snapshotDate: r.snapshotDate,
+            primaryScore: r.primaryScore,
+            secondaryCount: r.secondaryCount,
+            metricA: r.metricA,
+            metricB: r.metricB,
+            metricC: r.metricC,
+            streakDays: r.streakDays,
+            rankAtSnapshot: r.rankAtSnapshot,
+            syncedAt: r.syncedAt,
+          ),
+        )
+        .toList();
+  }
+
+  String _isoDay(DateTime dt) {
+    final u = dt.toUtc();
+    return '${u.year.toString().padLeft(4, '0')}-${u.month.toString().padLeft(2, '0')}-${u.day.toString().padLeft(2, '0')}';
+  }
+
+  HistoricalSnapshotsCompanion _leetcodeSnapshotCompanion(
+    Player p,
+    String dateKey,
+    DateTime now,
+  ) {
+    return HistoricalSnapshotsCompanion.insert(
+      platform: 'leetcode',
+      username: p.username,
+      snapshotDate: dateKey,
+      primaryScore: Value(p.totalPoints),
+      secondaryCount: Value(p.totalSolved),
+      metricA: Value(p.easySolved),
+      metricB: Value(p.mediumSolved),
+      metricC: Value(p.hardSolved),
+      streakDays: Value(p.streakDays),
+      rankAtSnapshot: Value(p.rank),
+      syncedAt: now,
     );
   }
 

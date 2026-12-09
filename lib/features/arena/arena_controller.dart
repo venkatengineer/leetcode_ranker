@@ -251,6 +251,33 @@ class ArenaController extends ChangeNotifier {
     await _settingsStore.save(_settings);
   }
 
+  Future<void> setAnalyticsOptOut(bool value) async {
+    _settings = _settings.copyWith(analyticsOptOut: value);
+    notifyListeners();
+    await _settingsStore.save(_settings);
+  }
+
+  Future<void> setNotificationsEnabled(bool value) async {
+    _settings = _settings.copyWith(notificationsEnabled: value);
+    notifyListeners();
+    await _settingsStore.save(_settings);
+  }
+
+  Future<void> setBackendBaseUrl(String url) async {
+    _settings = _settings.copyWith(backendBaseUrl: url.trim());
+    notifyListeners();
+    await _settingsStore.save(_settings);
+  }
+
+  Future<void> setCrossPlatformWeights(int leetCodePercent, int gitHubPercent) async {
+    _settings = _settings.copyWith(
+      leetCodeWeightPercent: leetCodePercent,
+      gitHubWeightPercent: gitHubPercent,
+    );
+    notifyListeners();
+    await _settingsStore.save(_settings);
+  }
+
   Future<void> setWeeklyTarget(String target) async {
     _settings = _settings.copyWith(weeklyTarget: target);
     notifyListeners();

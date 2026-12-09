@@ -46,3 +46,22 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Python / Backend
+**/.venv/
+**/__pycache__/
+*.py[cod]
+.pytest_cache/
+*.db
+*.sqlite
+*.sqlite3
+
+# Node / Next.js Admin Dashboard
+**/node_modules/
+**/.next/
+**/out/
+
+# Secrets
+code-clash-server/.env
+code-clash-server/secrets/
+code-clash-server/backups/

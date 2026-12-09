@@ -24,6 +24,7 @@ class PlayerDetailsScreen extends StatelessWidget {
     this.heroTag,
     this.hapticsEnabled = true,
     this.reduceMotion = false,
+    this.onComparePressed,
   });
 
   final Player player;
@@ -31,6 +32,7 @@ class PlayerDetailsScreen extends StatelessWidget {
   final String? heroTag;
   final bool hapticsEnabled;
   final bool reduceMotion;
+  final VoidCallback? onComparePressed;
 
   String _formatRelativeTimestamp(int epochSeconds) {
     if (epochSeconds <= 0) return 'RECENT';
@@ -100,6 +102,18 @@ class PlayerDetailsScreen extends StatelessWidget {
                           ),
                         ),
                         const Spacer(),
+                        if (onComparePressed != null) ...[
+                          InkWell(
+                            onTap: onComparePressed,
+                            child: const EditorialBadge(
+                              text: 'COMPARE',
+                              backgroundColor: Color(0x28F5C84C),
+                              textColor: AppColors.championshipGold,
+                              borderColor: AppColors.championshipGold,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                        ],
                         if (player.globalRanking != null)
                           EditorialBadge(
                             text: 'GLOBAL #${player.globalRanking}',
